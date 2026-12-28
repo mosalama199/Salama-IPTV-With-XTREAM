@@ -490,7 +490,7 @@
         </select>
         <button class="primary" id="loadXtream" type="button">Connect</button>
       </div>
-      <p class="hint">Uses <code>player_api.php</code> to authenticate and load Live TV categories &amp; channels. Use <code>.m3u8</code> for best browser/WebView playback.</p>
+      <p class="hint">Uses <code>player_api.php</code> to authenticate and load <strong>Live TV</strong>, <strong>Movies</strong>, and <strong>Series</strong>. Use <code>.m3u8</code> for best live playback.</p>
     </div>
     <p id="status" aria-live="polite">No playlist loaded yet.</p>
   </section>
@@ -509,6 +509,12 @@
       <span class="sub" id="count">0 channels</span>
     </div>
 
+    <div id="xtreamTypeBar" class="view-tabs" role="tablist" aria-label="Xtream content type" hidden style="grid-template-columns: repeat(3, 1fr); margin-bottom: 10px;">
+      <button type="button" id="xtTypeLive" class="active">Live (<span id="xtLiveCount">0</span>)</button>
+      <button type="button" id="xtTypeMovies">Movies (<span id="xtMoviesCount">0</span>)</button>
+      <button type="button" id="xtTypeSeries">Series (<span id="xtSeriesCount">0</span>)</button>
+    </div>
+    <button type="button" id="xtBackToSeries" hidden style="width:100%; margin-bottom:10px;">← Back to Series List</button>
     <div class="filter-bar">
       <div class="view-tabs" role="tablist" aria-label="Channel list view">
         <button type="button" id="viewAllBtn" class="active">All Channels</button>
@@ -655,6 +661,64 @@
 
   $('loadUrl').addEventListener('click', loadFromUrl);
 
+  let xtreamState = null; // { rawServer, user, pass, ext, baseApi, live, movies, series, activeType, inEpisodes }
+
+  function setXtreamType(type) {
+    if (!xtreamState) return;
+    xtreamState.activeType = type;
+    xtreamState.inEpisodes = false;
+    $('xtBackToSeries').hidden = true;
+    $('xtTypeLive').classList.toggle('active', type === 'live');
+    $('xtTypeMovies').classList.toggle('active', type === 'movies');
+    $('xtTypeSeries').classList.toggle('active', type === 'series');
+    viewMode = 'all';
+    $('viewAllBtn').classList.add('active');
+    $('viewFavBtn').classList.remove('active');
+    setChannels(xtreamState[type] || []);
+    const label = type === 'live' ? 'Live TV' : type === 'movies' ? 'Movies' : 'Series';
+    setStatus(`Showing ${label} (${(xtreamState[type] || []).length} items).`, 'ok');
+  }
+
+  $('xtTypeLive').addEventListener('click', () => setXtreamType('live'));
+  $('xtTypeMovies').addEventListener('click', () => setXtreamType('movies'));
+  $('xtTypeSeries').addEventListener('click', () => setXtreamType('series'));
+  $('xtBackToSeries').addEventListener('click', () => setXtreamType('series'));
+
+  async function openXtreamSeries(seriesItem) {
+    if (!xtreamState) return;
+    try {
+      setStatus(`Loading episodes for "${seriesItem.name}"...`);
+      const res = await fetch(`${xtreamState.baseApi}&action=get_series_info&series_id=${encodeURIComponent(seriesItem.seriesId)}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const episodesObj = (data && data.episodes) || {};
+      const episodes = [];
+      Object.keys(episodesObj).sort((a, b) => Number(a) - Number(b)).forEach(seasonNum => {
+        const list = episodesObj[seasonNum] || [];
+        list.forEach((ep, idx) => {
+          const ext = ep.container_extension || 'mp4';
+          episodes.push({
+            name: ep.title || `S${seasonNum} E${ep.episode_num || (idx + 1)}`,
+            group: `${seriesItem.name} · Season ${seasonNum}`,
+            logo: (ep.info && ep.info.movie_image) || seriesItem.logo || '',
+            url: `${xtreamState.rawServer}/series/${encodeURIComponent(xtreamState.user)}/${encodeURIComponent(xtreamState.pass)}/${ep.id}.${ext}`,
+            type: 'episode'
+          });
+        });
+      });
+      if (!episodes.length) {
+        setStatus(`No episodes found for "${seriesItem.name}".`, 'error');
+        return;
+      }
+      xtreamState.inEpisodes = true;
+      $('xtBackToSeries').hidden = false;
+      setChannels(episodes);
+      setStatus(`Loaded ${episodes.length} episodes for "${seriesItem.name}".`, 'ok');
+    } catch (err) {
+      setStatus('Could not load series episodes: ' + err.message, 'error');
+    }
+  }
+
   async function loadFromXtream() {
     const rawServer = $('xtreamUrl').value.trim().replace(/\/+$/, '');
     const user = $('xtreamUser').value.trim();
@@ -665,6 +729,20 @@
       return;
     }
     const baseApi = `${rawServer}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}`;
+    const safeJson = async (url) => {
+      try {
+        const r = await fetch(url);
+        if (!r.ok) return [];
+        const d = await r.json();
+        return Array.isArray(d) ? d : [];
+      } catch (_) { return []; }
+    };
+    const buildCatMap = (arr) => {
+      const m = new Map();
+      for (const c of arr) m.set(String(c.category_id), c.category_name || '');
+      return m;
+    };
+
     try {
       setStatus('Connecting to Xtream server...');
       const authRes = await fetch(baseApi);
@@ -674,36 +752,66 @@
         throw new Error('Authentication failed. Check username and password.');
       }
 
-      setStatus('Authenticated. Loading live categories & channels...');
-      const [catRes, streamsRes] = await Promise.all([
-        fetch(`${baseApi}&action=get_live_categories`),
-        fetch(`${baseApi}&action=get_live_streams`)
+      setStatus('Authenticated. Loading Live TV, Movies & Series...');
+      const [
+        liveCats, liveStreams,
+        vodCats, vodStreams,
+        seriesCats, seriesList
+      ] = await Promise.all([
+        safeJson(`${baseApi}&action=get_live_categories`),
+        safeJson(`${baseApi}&action=get_live_streams`),
+        safeJson(`${baseApi}&action=get_vod_categories`),
+        safeJson(`${baseApi}&action=get_vod_streams`),
+        safeJson(`${baseApi}&action=get_series_categories`),
+        safeJson(`${baseApi}&action=get_series`)
       ]);
-      const catMap = new Map();
-      if (catRes.ok) {
-        const cats = await catRes.json();
-        if (Array.isArray(cats)) {
-          for (const c of cats) catMap.set(String(c.category_id), c.category_name || '');
-        }
-      }
-      if (!streamsRes.ok) throw new Error('Failed to load live streams (HTTP ' + streamsRes.status + ')');
-      const streams = await streamsRes.json();
-      if (!Array.isArray(streams) || !streams.length) {
-        throw new Error('No live channels found for this account.');
-      }
 
-      const channels = streams.map((s, idx) => ({
+      const liveCatMap = buildCatMap(liveCats);
+      const vodCatMap = buildCatMap(vodCats);
+      const seriesCatMap = buildCatMap(seriesCats);
+
+      const live = liveStreams.map((s, idx) => ({
         name: s.name || ('Channel ' + (idx + 1)),
-        group: catMap.get(String(s.category_id)) || '',
+        group: liveCatMap.get(String(s.category_id)) || '',
         logo: s.stream_icon || '',
-        url: `${rawServer}/live/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${s.stream_id}.${ext}`
+        url: `${rawServer}/live/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${s.stream_id}.${ext}`,
+        type: 'live'
       }));
 
-      setChannels(channels);
+      const movies = vodStreams.map((m, idx) => ({
+        name: m.name || ('Movie ' + (idx + 1)),
+        group: vodCatMap.get(String(m.category_id)) || '',
+        logo: m.stream_icon || '',
+        url: `${rawServer}/movie/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${m.stream_id}.${m.container_extension || 'mp4'}`,
+        type: 'movie'
+      }));
+
+      const series = seriesList.map((sr, idx) => ({
+        name: sr.name || ('Series ' + (idx + 1)),
+        group: seriesCatMap.get(String(sr.category_id)) || '',
+        logo: sr.cover || '',
+        url: `xtream-series://${sr.series_id}`,
+        seriesId: sr.series_id,
+        type: 'series'
+      }));
+
+      if (!live.length && !movies.length && !series.length) {
+        throw new Error('No Live, Movie, or Series items found for this account.');
+      }
+
+      xtreamState = { rawServer, user, pass, ext, baseApi, live, movies, series, activeType: 'live', inEpisodes: false };
+      $('xtLiveCount').textContent = live.length;
+      $('xtMoviesCount').textContent = movies.length;
+      $('xtSeriesCount').textContent = series.length;
+      $('xtreamTypeBar').hidden = false;
+
+      const initialType = live.length ? 'live' : (movies.length ? 'movies' : 'series');
+      setXtreamType(initialType);
+
       const exp = authData.user_info.exp_date
         ? ' | Expires: ' + new Date(Number(authData.user_info.exp_date) * 1000).toLocaleDateString()
         : '';
-      setStatus(`Loaded ${channels.length} live channels via Xtream Codes${exp}.`, 'ok');
+      setStatus(`Xtream loaded — Live: ${live.length}, Movies: ${movies.length}, Series: ${series.length}${exp}.`, 'ok');
     } catch (err) {
       setStatus('Xtream Codes error: ' + err.message + '. Check server URL/CORS/HTTPS.', 'error');
     }
@@ -863,6 +971,10 @@
   function playChannel(index) {
     const channel = allChannels[index];
     if (!channel) return;
+    if (channel.type === 'series') {
+      openXtreamSeries(channel);
+      return;
+    }
     selectedIndex = index;
     renderChannels();
     $('nowPlaying').textContent = channel.name;
