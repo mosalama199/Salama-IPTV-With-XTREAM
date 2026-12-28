@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salama IPTV Pro</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg-top: #dff4ff;
+    --bg-mid: #b8e4ff;
+    --bg-bot: #8fd3fe;
+    --panel-bg: linear-gradient(160deg, #ffffff 0%, #eaf6ff 100%);
+    --panel-border: #ffffff;
+    --text-main: #0c3559;
+    --text-muted: #3b6990;
+    --accent: #0099f7;
+    --accent-dark: #006bb3;
+    --accent-light: #5ec5ff;
+    --line: #b5dbf5;
+    --star: #ffb703;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.85), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(125, 211, 252, 0.7), transparent 45%),
+      linear-gradient(145deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bot) 100%);
+    background-attachment: fixed;
+    color: var(--text-main);
+    font: 15px/1.5 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  }
+
+  /* 3D Glossy Header */
+  header {
+    padding: 22px 26px;
+    background: linear-gradient(180deg, #62c4ff 0%, #24a3f2 55%, #0e86d4 100%);
+    border-bottom: 3px solid #0b6baa;
+    box-shadow:
+      0 8px 20px rgba(12, 53, 89, 0.25),
+      inset 0 2px 1px rgba(255, 255, 255, 0.65),
+      inset 0 -3px 6px rgba(0, 74, 130, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    color: #ffffff;
+    text-shadow:
+      0 1px 0 #0a639c,
+      0 2px 0 #09588b,
+      0 3px 0 #074c78,
+      0 5px 10px rgba(5, 45, 75, 0.45);
+    width: fit-content;
+  }
+  header p {
+    margin: 2px 0 0;
+    color: #eaf7ff;
+    font-size: 13.5px;
+    text-shadow: 0 1px 2px rgba(7, 56, 92, 0.4);
+  }
+
+  main {
+    width: min(1240px, calc(100% - 28px));
+    margin: 24px auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(290px, 0.95fr);
+    gap: 22px;
+  }
+
+  /* 3D Raised Panels */
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-bottom: 5px solid #96c7ea;
+    border-right: 2px solid #b5dbf5;
+    border-radius: 18px;
+    padding: 20px;
+    min-width: 0;
+    box-shadow:
+      0 14px 28px rgba(12, 53, 89, 0.16),
+      0 4px 10px rgba(12, 53, 89, 0.08),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
+  }
+  .load { grid-column: 1 / -1; }
+  .tabs { display: flex; gap: 10px; margin-bottom: 14px; }
+  button, input, select { font: inherit; }
+
+  /* 3D Tactile Buttons */
+  button {
+    border: 1px solid #8ec8ef;
+    border-bottom: 4px solid #68b0e0;
+    border-radius: 12px;
+    padding: 10px 18px;
+    cursor: pointer;
+    background: linear-gradient(180deg, #ffffff 0%, #d8f0ff 100%);
+    color: var(--text-main);
+    font-weight: 600;
+    box-shadow:
+      0 4px 8px rgba(12, 53, 89, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-bottom-width 0.12s ease;
+  }
+  button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff 0%, #c6e8ff 100%);
+    transform: translateY(-2px);
+    box-shadow:
+      0 7px 14px rgba(12, 53, 89, 0.18),
+      inset 0 1px 0 #ffffff;
+  }
+  button:active:not(:disabled) {
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+    box-shadow: 0 2px 4px rgba(12, 53, 89, 0.16);
+  }
+  button.primary {
+    background: linear-gradient(180deg, #4dbdff 0%, #0d95f0 60%, #0477c8 100%);
+    border: 1px solid #0b74be;
+    border-bottom: 4px solid #06528a;
+    color: #ffffff;
+    font-weight: 700;
+    text-shadow: 0 1px 2px rgba(4, 52, 89, 0.5);
+    box-shadow:
+      0 6px 14px rgba(4, 119, 200, 0.35),
+      inset 0 2px 1px rgba(255, 255, 255, 0.45);
+  }
+  button.primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #69c9ff 0%, #1ea2fa 60%, #0783d9 100%);
+    box-shadow:
+      0 8px 18px rgba(4, 119, 200, 0.45),
+      inset 0 2px 1px rgba(255, 255, 255, 0.55);
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .tab.active {
+    background: linear-gradient(180deg, #52c0ff 0%, #1597ed 100%);
+    border-color: #0e7cc4;
+    border-bottom-color: #075991;
+    color: #ffffff;
+    font-weight: 700;
+    text-shadow: 0 1px 1px rgba(5, 50, 82, 0.45);
+  }
+
+  .row { display: flex; gap: 10px; }
+
+  /* Recessed 3D Inputs */
+  input[type=url], input[type=search], input[type=text], input[type=password], select {
+    width: 100%;
+    min-width: 0;
+    background: linear-gradient(180deg, #e7f4fd 0%, #f8fcff 100%);
+    border: 1px solid #96c7ea;
+    color: var(--text-main);
+    border-radius: 11px;
+    padding: 10px 14px;
+    outline: none;
+    box-shadow: inset 0 2px 5px rgba(12, 53, 89, 0.12), 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  input[type=url]:focus, input[type=search]:focus, input[type=text]:focus, input[type=password]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow:
+      inset 0 2px 4px rgba(12, 53, 89, 0.08),
+      0 0 0 3px rgba(0, 153, 247, 0.24);
+  }
+  select option { background: #f2faff; color: var(--text-main); }
+  input[type=file] {
+    width: 100%;
+    padding: 12px;
+    border: 2px dashed #5fb8f2;
+    border-radius: 12px;
+    background: #eef8ff;
+    color: var(--text-muted);
+    box-shadow: inset 0 2px 5px rgba(12, 53, 89, 0.08);
+  }
+
+  .hint, #status { color: var(--text-muted); font-size: 13px; margin: 10px 0 0; }
+  #status.error { color: #c92a2a; font-weight: 700; }
+  #status.ok { color: #0a7a4f; font-weight: 700; }
+
+  /* 3D Framed Video Player */
+  video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #061826;
+    border-radius: 14px;
+    border: 4px solid #7ec7f5;
+    box-shadow:
+      0 10px 24px rgba(12, 53, 89, 0.28),
+      inset 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+  .now {
+    margin: 14px 0 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #083d6b;
+    overflow-wrap: anywhere;
+  }
+  .sub { color: var(--text-muted); font-size: 13px; margin-top: 3px; }
+  .list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .list-head h2, .panel h2 {
+    margin: 0 0 10px;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0b4a7a;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  .list-head h2 { margin: 0; }
+
+  /* Filter & Favorites controls */
+  .filter-bar { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+  .view-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .view-tabs button {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .view-tabs button.active {
+    background: linear-gradient(180deg, #4dbdff 0%, #0d95f0 100%);
+    border-color: #0b74be;
+    border-bottom-color: #06528a;
+    color: #ffffff;
+    font-weight: 700;
+    text-shadow: 0 1px 1px rgba(4, 52, 89, 0.45);
+  }
+
+  /* 3D Scrollbar */
+  #channels { max-height: 510px; overflow: auto; margin-top: 8px; padding: 2px 6px 4px 2px; }
+  #channels::-webkit-scrollbar { width: 10px; }
+  #channels::-webkit-scrollbar-track {
+    background: #d8effd;
+    border-radius: 10px;
+    box-shadow: inset 0 1px 3px rgba(12, 53, 89, 0.15);
+  }
+  #channels::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #6ccbff 0%, #1698ed 100%);
+    border-radius: 10px;
+    border: 1px solid #0e7cc4;
+  }
+
+  /* 3D Channel Cards */
+  .channel-row { display: flex; align-items: stretch; gap: 7px; margin: 0 0 9px; }
+  .channel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    padding: 10px 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #e1f3ff 100%);
+    border: 1px solid #a8d5f5;
+    border-bottom: 3px solid #7fbbe6;
+    color: var(--text-main);
+    box-shadow: 0 3px 6px rgba(12, 53, 89, 0.1);
+  }
+  .channel:hover {
+    border-color: #36a9f5;
+    background: linear-gradient(180deg, #ffffff 0%, #cdebff 100%);
+    transform: translateY(-1px) translateX(2px);
+    box-shadow: 0 6px 12px rgba(12, 53, 89, 0.15);
+  }
+  .channel.selected {
+    background: linear-gradient(180deg, #4dbdff 0%, #0d95f0 65%, #0477c8 100%);
+    border-color: #0b74be;
+    border-bottom: 3px solid #06528a;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(4, 52, 89, 0.45);
+    box-shadow: 0 6px 14px rgba(4, 119, 200, 0.32);
+  }
+  .channel .num { color: #0b74be; font-size: 12px; font-weight: 800; min-width: 26px; }
+  .channel.selected .num, .channel.selected .group { color: rgba(255, 255, 255, 0.92); }
+  .channel .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-weight: 700; }
+  .group { color: #4779a1; font-size: 11px; font-weight: 600; }
+
+  .fav-btn {
+    padding: 0 12px;
+    background: linear-gradient(180deg, #ffffff 0%, #e1f3ff 100%);
+    border: 1px solid #a8d5f5;
+    border-bottom: 3px solid #7fbbe6;
+    color: #7ca8c9;
+    font-size: 17px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fav-btn:hover { background: linear-gradient(180deg, #fffdf2 0%, #fff0b8 100%); color: #d99b00; }
+  .fav-btn.is-fav {
+    color: #ffb703;
+    text-shadow: 0 1px 2px rgba(153, 97, 0, 0.45);
+  }
+
+  .empty { color: var(--text-muted); text-align: center; padding: 28px 12px; font-weight: 600; }
+  footer {
+    text-align: center;
+    color: #1c5582;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 20px 26px;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+
+  @media (max-width: 800px) {
+    main { grid-template-columns: 1fr; }
+    .load { grid-column: auto; }
+    #channels { max-height: 360px; }
+  }
+  @media (max-width: 480px) {
+    header { padding: 16px 14px; }
+    main { width: calc(100% - 18px); margin: 12px auto; gap: 12px; }
+    .panel { padding: 14px; }
+    .row { flex-direction: column; }
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand-logo-box {
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 6px 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d2ecff;
+    border-bottom: 3px solid #96c7ea;
+    box-shadow: 0 6px 14px rgba(5, 45, 75, 0.28);
+  }
+  .brand-logo {
+    height: 62px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+  }
+
+  /* Smart TV / D-pad Remote Navigation & 10-foot UI */
+  :focus-visible {
+    outline: 4px solid #0055a4 !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.92), 0 10px 24px rgba(0, 85, 164, 0.45) !important;
+    transform: scale(1.02);
+    z-index: 5;
+    position: relative;
+  }
+  @media (min-width: 1100px) and (orientation: landscape) {
+    body { font-size: 17px; }
+    main {
+      width: min(1760px, calc(100% - 48px));
+      grid-template-columns: minmax(0, 1.85fr) minmax(380px, 0.95fr);
+      gap: 24px;
+    }
+    button { padding: 14px 22px; font-size: 16px; border-radius: 14px; }
+    input[type=url], input[type=search], input[type=text], input[type=password], select { padding: 14px 16px; font-size: 16px; border-radius: 13px; }
+    .channel { padding: 14px 16px; font-size: 16px; }
+    #channels { max-height: 620px; }
+  }
+
+  </style>
+
+<style id="salama-tv-fix">
+  body.tv-mode,
+  body.tv-dark-theme {
+    background: radial-gradient(circle at 35% 15%, #16324d 0%, #0b1826 55%, #070f18 100%) !important;
+    color: #eaf4ff !important;
+  }
+  body.tv-mode header,
+  body.tv-dark-theme header {
+    background: linear-gradient(180deg, rgba(22, 46, 70, 0.94), rgba(12, 26, 42, 0.96)) !important;
+    border-bottom: 2px solid rgba(125, 198, 255, 0.35) !important;
+  }
+  body.tv-mode .panel,
+  body.tv-dark-theme .panel {
+    background: linear-gradient(180deg, rgba(16, 34, 53, 0.9), rgba(10, 22, 36, 0.94)) !important;
+    border-color: rgba(125, 198, 255, 0.28) !important;
+    color: #eaf4ff !important;
+  }
+  body.tv-mode .panel h2,
+  body.tv-mode .list-head h2,
+  body.tv-mode .now,
+  body.tv-dark-theme .panel h2,
+  body.tv-dark-theme .list-head h2,
+  body.tv-dark-theme .now {
+    color: #ffffff !important;
+    text-shadow: none !important;
+  }
+  body.tv-mode .sub,
+  body.tv-mode .hint,
+  body.tv-mode #status,
+  body.tv-dark-theme .sub,
+  body.tv-dark-theme .hint,
+  body.tv-dark-theme #status {
+    color: #a6cae8 !important;
+  }
+  body.tv-mode input[type=url],
+  body.tv-mode input[type=search],
+  body.tv-mode input[type=text],
+  body.tv-mode input[type=password],
+  body.tv-mode select,
+  body.tv-dark-theme input[type=url],
+  body.tv-dark-theme input[type=search],
+  body.tv-dark-theme input[type=text],
+  body.tv-dark-theme input[type=password],
+  body.tv-dark-theme select {
+    background: rgba(7, 17, 28, 0.9) !important;
+    color: #f0f8ff !important;
+    border-color: rgba(125, 198, 255, 0.4) !important;
+  }
+  body.tv-mode button,
+  body.tv-dark-theme button {
+    background: linear-gradient(180deg, rgba(35, 76, 114, 0.92), rgba(18, 42, 66, 0.96)) !important;
+    color: #ffffff !important;
+    border-color: rgba(135, 208, 255, 0.45) !important;
+  }
+  body.tv-mode button.primary,
+  body.tv-mode button.active,
+  body.tv-dark-theme button.primary,
+  body.tv-dark-theme button.active {
+    background: linear-gradient(180deg, #29a8ff 0%, #0b78cc 100%) !important;
+    border-color: #6bc6ff !important;
+  }
+  body.tv-mode .channel,
+  body.tv-dark-theme .channel {
+    background: rgba(15, 33, 52, 0.85) !important;
+    color: #eef7ff !important;
+    border-color: rgba(125, 198, 255, 0.25) !important;
+  }
+  body.tv-mode .channel.selected,
+  body.tv-dark-theme .channel.selected {
+    background: linear-gradient(180deg, #29a8ff 0%, #0b78cc 100%) !important;
+    color: #ffffff !important;
+    border-color: #8ad4ff !important;
+  }
+  .tv-mode-btn {
+    margin-left: auto;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+</style>
+
+</head>
+<body>
+<header>
+  <div class="brand-wrap">
+    <div class="brand-logo-box">
+      <img class="brand-logo" src="logo.png" onerror="this.onerror=null;this.src='data:image/png;base64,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';" alt="Salama IPTV Pro">
+    </div>
+    <p>Load an M3U playlist by URL or from a file and watch available streams.</p>
+  </div>
+</header>
+<main>
+  <section class="panel load">
+    <h2>Load playlist</h2>
+    <div class="tabs" role="tablist" aria-label="Playlist source">
+      <button class="tab active" id="urlTab" type="button">Playlist URL</button>
+      <button class="tab" id="fileTab" type="button">Upload M3U file</button>
+      <button class="tab" id="xtreamTab" type="button">Xtream Codes</button>
+    </div>
+    <div id="urlPanel">
+      <div class="row">
+        <input id="playlistUrl" type="url" value="https://iptv-org.github.io/iptv/index.m3u" placeholder="https://example.com/playlist.m3u" autocomplete="url">
+        <button class="primary" id="loadUrl" type="button">Load URL</button>
+      </div>
+      <p class="hint">The playlist server must allow browser access (CORS). Use only playlists and streams you are authorized to access.</p>
+    </div>
+    <div id="filePanel" hidden>
+      <input id="playlistFile" type="file" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl">
+      <p class="hint">Choose an .m3u or .m3u8 playlist file from your device.</p>
+    </div>
+    <div id="xtreamPanel" hidden>
+      <div class="row" style="flex-wrap: wrap;">
+        <input id="xtreamUrl" type="url" placeholder="http://server.example:8080" autocomplete="url" style="flex: 2 1 240px;">
+        <input id="xtreamUser" type="text" placeholder="Username" autocomplete="username" style="flex: 1 1 150px;">
+        <input id="xtreamPass" type="password" placeholder="Password" autocomplete="current-password" style="flex: 1 1 150px;">
+        <select id="xtreamFormat" aria-label="Stream format" style="flex: 0 0 110px;">
+          <option value="m3u8" selected>.m3u8</option>
+          <option value="ts">.ts</option>
+        </select>
+        <button class="primary" id="loadXtream" type="button">Connect</button>
+      </div>
+      <p class="hint">Uses <code>player_api.php</code> to authenticate and load Live TV categories &amp; channels. Use <code>.m3u8</code> for best browser/WebView playback.</p>
+    </div>
+    <p id="status" aria-live="polite">No playlist loaded yet.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Player</h2>
+    <video id="video" controls playsinline></video>
+    <div class="now" id="nowPlaying">Nothing playing</div>
+    <div class="sub" id="nowGroup">Select a channel from the list.</div>
+    <p class="hint">If a stream does not play, it may be offline, unsupported by your browser, or blocked by the stream provider.</p>
+  </section>
+
+  <section class="panel">
+    <div class="list-head">
+      <h2>Channels</h2>
+      <span class="sub" id="count">0 channels</span>
+    </div>
+
+    <div class="filter-bar">
+      <div class="view-tabs" role="tablist" aria-label="Channel list view">
+        <button type="button" id="viewAllBtn" class="active">All Channels</button>
+        <button type="button" id="viewFavBtn">★ Favorites (<span id="favCount">0</span>)</button>
+      </div>
+      <select id="categoryFilter" aria-label="Filter by category" disabled>
+        <option value="__ALL__">All Categories</option>
+      </select>
+      <input id="search" type="search" placeholder="Search channels..." aria-label="Search channels">
+    </div>
+
+    <div id="channels"><div class="empty">Load a playlist to see channels.</div></div>
+  </section>
+</main>
+<footer>Runs in your browser. Your playlist URL and file are not uploaded to this page's author.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const video = $('video');
+  const FAV_STORAGE_KEY = 'iptv_favorites_v1';
+
+  let allChannels = [];
+  let hls = null;
+  let selectedIndex = -1;
+  let viewMode = 'all'; // 'all' or 'fav'
+  let favoriteUrls = loadFavorites();
+
+  function loadFavorites() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || '[]');
+      return new Set(Array.isArray(saved) ? saved : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveFavorites() {
+    try {
+      localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify([...favoriteUrls]));
+    } catch (_) {}
+  }
+
+  function updateFavCount() {
+    // Count how many loaded channels are in favorites (or total saved if none loaded)
+    const activeFavs = allChannels.length
+      ? allChannels.filter(ch => favoriteUrls.has(ch.url)).length
+      : favoriteUrls.size;
+    $('favCount').textContent = activeFavs;
+  }
+
+  function toggleFavorite(url) {
+    if (favoriteUrls.has(url)) {
+      favoriteUrls.delete(url);
+    } else {
+      favoriteUrls.add(url);
+    }
+    saveFavorites();
+    updateFavCount();
+    renderChannels();
+  }
+
+  function setStatus(message, kind='') {
+    $('status').textContent = message;
+    $('status').className = kind;
+  }
+
+  function switchTab(which) {
+    const isUrl = which === 'url';
+    const isFile = which === 'file';
+    const isXtream = which === 'xtream';
+    $('urlPanel').hidden = !isUrl;
+    $('filePanel').hidden = !isFile;
+    $('xtreamPanel').hidden = !isXtream;
+    $('urlTab').classList.toggle('active', isUrl);
+    $('fileTab').classList.toggle('active', isFile);
+    $('xtreamTab').classList.toggle('active', isXtream);
+  }
+  $('urlTab').addEventListener('click', () => switchTab('url'));
+  $('fileTab').addEventListener('click', () => switchTab('file'));
+  $('xtreamTab').addEventListener('click', () => switchTab('xtream'));
+
+  $('viewAllBtn').addEventListener('click', () => {
+    viewMode = 'all';
+    $('viewAllBtn').classList.add('active');
+    $('viewFavBtn').classList.remove('active');
+    renderChannels();
+  });
+
+  $('viewFavBtn').addEventListener('click', () => {
+    viewMode = 'fav';
+    $('viewFavBtn').classList.add('active');
+    $('viewAllBtn').classList.remove('active');
+    renderChannels();
+  });
+
+  function parseM3U(text, baseUrl='') {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+    const result = [];
+    let pending = null;
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith('#EXTINF:')) {
+        const comma = line.indexOf(',');
+        const attrs = comma >= 0 ? line.slice(0, comma) : line;
+        const displayName = comma >= 0 ? line.slice(comma + 1).trim() : '';
+        const getAttr = name => {
+          const match = attrs.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"', 'i'));
+          return match ? match[1].trim() : '';
+        };
+        pending = {
+          name: displayName || getAttr('tvg-name') || 'Unnamed channel',
+          group: getAttr('group-title'),
+          logo: getAttr('tvg-logo')
+        };
+      } else if (!line.startsWith('#')) {
+        let streamUrl = line;
+        try { if (baseUrl) streamUrl = new URL(line, baseUrl).href; } catch (_) {}
+        result.push({ ...(pending || {name:'Channel ' + (result.length + 1), group:'', logo:''}), url:streamUrl });
+        pending = null;
+      }
+    }
+    return result;
+  }
+
+  async function loadFromUrl() {
+    const url = $('playlistUrl').value.trim();
+    if (!url) { setStatus('Please enter an M3U playlist URL.', 'error'); return; }
+    try {
+      setStatus('Loading playlist...');
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Server returned HTTP ' + response.status);
+      const text = await response.text();
+      const channels = parseM3U(text, response.url || url);
+      if (!channels.length) throw new Error('No channels found. Check that this is a valid M3U playlist.');
+      setChannels(channels);
+      setStatus('Loaded ' + channels.length + ' channels successfully.', 'ok');
+    } catch (err) {
+      setStatus('Could not load playlist: ' + err.message + '. The server may block browser requests (CORS). Try downloading the M3U file and uploading it instead.', 'error');
+    }
+  }
+
+  $('loadUrl').addEventListener('click', loadFromUrl);
+
+  async function loadFromXtream() {
+    const rawServer = $('xtreamUrl').value.trim().replace(/\/+$/, '');
+    const user = $('xtreamUser').value.trim();
+    const pass = $('xtreamPass').value.trim();
+    const ext = $('xtreamFormat').value || 'm3u8';
+    if (!rawServer || !user || !pass) {
+      setStatus('Please enter Server URL, Username, and Password.', 'error');
+      return;
+    }
+    const baseApi = `${rawServer}/player_api.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}`;
+    try {
+      setStatus('Connecting to Xtream server...');
+      const authRes = await fetch(baseApi);
+      if (!authRes.ok) throw new Error('Server returned HTTP ' + authRes.status);
+      const authData = await authRes.json();
+      if (!authData || !authData.user_info || String(authData.user_info.auth) !== '1') {
+        throw new Error('Authentication failed. Check username and password.');
+      }
+
+      setStatus('Authenticated. Loading live categories & channels...');
+      const [catRes, streamsRes] = await Promise.all([
+        fetch(`${baseApi}&action=get_live_categories`),
+        fetch(`${baseApi}&action=get_live_streams`)
+      ]);
+      const catMap = new Map();
+      if (catRes.ok) {
+        const cats = await catRes.json();
+        if (Array.isArray(cats)) {
+          for (const c of cats) catMap.set(String(c.category_id), c.category_name || '');
+        }
+      }
+      if (!streamsRes.ok) throw new Error('Failed to load live streams (HTTP ' + streamsRes.status + ')');
+      const streams = await streamsRes.json();
+      if (!Array.isArray(streams) || !streams.length) {
+        throw new Error('No live channels found for this account.');
+      }
+
+      const channels = streams.map((s, idx) => ({
+        name: s.name || ('Channel ' + (idx + 1)),
+        group: catMap.get(String(s.category_id)) || '',
+        logo: s.stream_icon || '',
+        url: `${rawServer}/live/${encodeURIComponent(user)}/${encodeURIComponent(pass)}/${s.stream_id}.${ext}`
+      }));
+
+      setChannels(channels);
+      const exp = authData.user_info.exp_date
+        ? ' | Expires: ' + new Date(Number(authData.user_info.exp_date) * 1000).toLocaleDateString()
+        : '';
+      setStatus(`Loaded ${channels.length} live channels via Xtream Codes${exp}.`, 'ok');
+    } catch (err) {
+      setStatus('Xtream Codes error: ' + err.message + '. Check server URL/CORS/HTTPS.', 'error');
+    }
+  }
+  $('loadXtream').addEventListener('click', loadFromXtream);
+  ['xtreamUrl', 'xtreamUser', 'xtreamPass'].forEach(id => {
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') loadFromXtream(); });
+  });
+
+  $('playlistUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadFromUrl(); });
+  $('playlistFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const channels = parseM3U(text);
+      if (!channels.length) throw new Error('No channels found in this file.');
+      setChannels(channels);
+      setStatus('Loaded ' + channels.length + ' channels from ' + file.name + '.', 'ok');
+    } catch (err) { setStatus('Could not read playlist: ' + err.message, 'error'); }
+  });
+
+  function populateCategories(channels) {
+    const select = $('categoryFilter');
+    const counts = new Map();
+    let uncategorizedCount = 0;
+
+    for (const ch of channels) {
+      if (ch.group) {
+        counts.set(ch.group, (counts.get(ch.group) || 0) + 1);
+      } else {
+        uncategorizedCount++;
+      }
+    }
+
+    const sortedCategories = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+    select.replaceChildren();
+
+    const allOpt = document.createElement('option');
+    allOpt.value = '__ALL__';
+    allOpt.textContent = `All Categories (${channels.length})`;
+    select.appendChild(allOpt);
+
+    for (const cat of sortedCategories) {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = `${cat} (${counts.get(cat)})`;
+      select.appendChild(opt);
+    }
+
+    if (uncategorizedCount > 0) {
+      const uncatOpt = document.createElement('option');
+      uncatOpt.value = '__NONE__';
+      uncatOpt.textContent = `Uncategorized (${uncategorizedCount})`;
+      select.appendChild(uncatOpt);
+    }
+
+    select.disabled = false;
+    select.value = '__ALL__';
+  }
+
+  function setChannels(channels) {
+    allChannels = channels;
+    selectedIndex = -1;
+    $('search').value = '';
+    populateCategories(channels);
+    updateFavCount();
+    renderChannels();
+  }
+
+  function renderChannels() {
+    const query = $('search').value.trim().toLowerCase();
+    const selectedCategory = $('categoryFilter').value;
+
+    const filtered = allChannels
+      .map((channel, index) => ({ channel, index }))
+      .filter(({ channel }) => {
+        // 1. Favorites filter
+        if (viewMode === 'fav' && !favoriteUrls.has(channel.url)) return false;
+
+        // 2. Category filter
+        if (selectedCategory === '__NONE__' && channel.group) return false;
+        if (selectedCategory !== '__ALL__' && selectedCategory !== '__NONE__' && channel.group !== selectedCategory) return false;
+
+        // 3. Search query filter
+        if (query && !(channel.name + ' ' + channel.group).toLowerCase().includes(query)) return false;
+
+        return true;
+      });
+
+    $('count').textContent = filtered.length + (filtered.length === 1 ? ' channel' : ' channels');
+
+    const root = $('channels');
+    root.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      if (!allChannels.length) {
+        empty.textContent = 'Load a playlist to see channels.';
+      } else if (viewMode === 'fav') {
+        empty.textContent = 'No favorite channels match your current filter. Click ★ on any channel to add it.';
+      } else {
+        empty.textContent = 'No matching channels.';
+      }
+      root.appendChild(empty);
+      return;
+    }
+
+    // Use a DocumentFragment for smooth rendering on large playlists
+    const frag = document.createDocumentFragment();
+    filtered.forEach(({ channel, index }) => {
+      const row = document.createElement('div');
+      row.className = 'channel-row';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'channel' + (index === selectedIndex ? ' selected' : '');
+
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = String(index + 1);
+
+      const nameWrap = document.createElement('span');
+      nameWrap.className = 'name';
+      const name = document.createElement('span');
+      name.textContent = channel.name;
+      nameWrap.appendChild(name);
+
+      if (channel.group) {
+        const group = document.createElement('span');
+        group.className = 'group';
+        group.textContent = ' · ' + channel.group;
+        nameWrap.appendChild(group);
+      }
+
+      button.append(num, nameWrap);
+      button.addEventListener('click', () => playChannel(index));
+
+      const isFav = favoriteUrls.has(channel.url);
+      const favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = 'fav-btn' + (isFav ? ' is-fav' : '');
+      favBtn.title = isFav ? 'Remove from favorites' : 'Add to favorites';
+      favBtn.setAttribute('aria-label', favBtn.title);
+      favBtn.textContent = isFav ? '★' : '☆';
+      favBtn.addEventListener('click', () => toggleFavorite(channel.url));
+
+      row.append(button, favBtn);
+      frag.appendChild(row);
+    });
+    root.appendChild(frag);
+  }
+
+  $('search').addEventListener('input', renderChannels);
+  $('categoryFilter').addEventListener('change', renderChannels);
+
+  function playChannel(index) {
+    const channel = allChannels[index];
+    if (!channel) return;
+    selectedIndex = index;
+    renderChannels();
+    $('nowPlaying').textContent = channel.name;
+    $('nowGroup').textContent = channel.group || 'Live stream';
+    if (hls) { hls.destroy(); hls = null; }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+
+    const url = channel.url;
+    if (/\.m3u8($|[?#])/i.test(url) && window.Hls && Hls.isSupported()) {
+      hls = new Hls();
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) setStatus('Playback error: stream may be unavailable or blocked by the provider.', 'error');
+      });
+    } else {
+      video.src = url;
+    }
+    video.play().catch(() => {
+      setStatus('Channel selected. Press Play if playback did not start, or try another channel.', '');
+    });
+  }
+
+  video.addEventListener('error', () => {
+    if (selectedIndex >= 0) setStatus('This stream could not be played. It may be offline, unsupported, or protected by the provider.', 'error');
+  });
+
+  updateFavCount();
+})();
+</script>
+
+<script>
+(() => {
+  // Basic TV remote / keyboard D-pad helper for channel list & fullscreen toggle
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'f' || e.key === 'F') {
+      const vid = document.getElementById('video');
+      if (vid && vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+    }
+  });
+})();
+</script>
+
+
+
+
+
+<script id="salama-tv-fix-js">
+(() => {
+  const STORAGE_KEY = 'salama_tv_mode_v1';
+  const headerWrap = document.querySelector('header .brand-wrap') || document.querySelector('header');
+
+  function shouldDefaultTv() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'on') return true;
+    if (saved === 'off') return false;
+    return window.innerWidth >= 900;
+  }
+
+  function applyMode(isTv) {
+    document.body.classList.toggle('tv-mode', isTv);
+    document.body.classList.toggle('tv-dark-theme', isTv);
+    const btn = document.getElementById('tvModeToggle');
+    if (btn) btn.textContent = isTv ? 'TV Mode: ON' : 'TV Mode: OFF';
+  }
+
+  if (headerWrap && !document.getElementById('tvModeToggle')) {
+    const meta = document.createElement('div');
+    meta.style.display = 'flex';
+    meta.style.flexDirection = 'column';
+    meta.style.gap = '2px';
+    meta.innerHTML = '<div style="font-size:20px;font-weight:800;color:#fff;">Salama IPTV Pro TV</div><div style="font-size:13px;color:#d6eeff;">Remote Navigation Ready</div>';
+    headerWrap.appendChild(meta);
+
+    const btn = document.createElement('button');
+    btn.id = 'tvModeToggle';
+    btn.type = 'button';
+    btn.className = 'tv-mode-btn';
+    btn.addEventListener('click', () => {
+      const next = !document.body.classList.contains('tv-mode');
+      localStorage.setItem(STORAGE_KEY, next ? 'on' : 'off');
+      applyMode(next);
+    });
+    headerWrap.appendChild(btn);
+  }
+
+  applyMode(shouldDefaultTv());
+
+  // D-pad / arrow-key navigation across focusable controls & channel list
+  document.addEventListener('keydown', (e) => {
+    const active = document.activeElement;
+    if (e.key === 'f' || e.key === 'F') {
+      const vid = document.getElementById('video');
+      if (vid && vid.requestFullscreen) vid.requestFullscreen().catch(() => {});
+    }
+    if (['ArrowDown', 'ArrowUp'].includes(e.key) && active && active.classList && active.classList.contains('channel')) {
+      const list = [...document.querySelectorAll('#channels .channel')];
+      const idx = list.indexOf(active);
+      if (idx >= 0) {
+        const next = list[e.key === 'ArrowDown' ? idx + 1 : idx - 1];
+        if (next) {
+          e.preventDefault();
+          next.focus();
+        }
+      }
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
